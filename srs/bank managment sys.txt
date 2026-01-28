@@ -1,0 +1,340 @@
+/**
+       Author: jainil trivedi
+       Doc: 22-01-2026
+       Objective:Banking System  
+
+**/
+
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct Account {
+    int accNo;
+    char name[50];
+    float balance;
+};
+
+FILE *fp;
+
+/* ---------- FUNCTION DECLARATIONS ---------- */
+void createAccount();
+void displayAll();
+void viewAccount();
+void deleteAccount();
+void searchAccount();
+
+void deposit();
+void withdraw();
+void checkBalance();
+void transfer();
+void viewOwnDetails();
+
+/* ---------- MAIN FUNCTION ---------- */
+int main() {
+    int choice;
+
+    while (1) {
+        printf("\n========== BANKING SYSTEM ==========\n");
+        printf("1. Admin Login\n");
+        printf("2. Customer Menu\n");
+        printf("3. Exit\n");
+        printf("Enter choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+        case 1: {
+            int adminChoice;
+            do {
+                printf("\n----- ADMIN MENU -----\n");
+                printf("1. Create New Account\n");
+                printf("2. Display All Accounts\n");
+                printf("3. View Account Details\n");
+                printf("4. Delete Account\n");
+                printf("5. Search Account\n");
+                printf("6. Back\n");
+                printf("Enter choice: ");
+                scanf("%d", &adminChoice);
+
+                switch (adminChoice) {
+                case 1: createAccount(); break;
+                case 2: displayAll(); break;
+                case 3: viewAccount(); break;
+                case 4: deleteAccount(); break;
+                case 5: searchAccount(); break;
+                }
+            } while (adminChoice != 6);
+            break;
+        }
+
+        case 2: {
+            int custChoice;
+            do {
+                printf("\n----- CUSTOMER MENU -----\n");
+                printf("1. Deposit Money\n");
+                printf("2. Withdraw Money\n");
+                printf("3. Check Balance\n");
+                printf("4. Transfer Money\n");
+                printf("5. View Account Details\n");
+                printf("6. Back\n");
+                printf("Enter choice: ");
+                scanf("%d", &custChoice);
+
+                switch (custChoice) {
+                case 1: deposit(); break;
+                case 2: withdraw(); break;
+                case 3: checkBalance(); break;
+                case 4: transfer(); break;
+                case 5: viewOwnDetails(); break;
+                }
+            } while (custChoice != 6);
+            break;
+        }
+
+        case 3:
+            printf("Thank you for using the Bank System.\n");
+            exit(0);
+
+        default:
+            printf("Invalid Choice\n");
+        }
+    }
+    return 0;
+}
+
+/* ---------- ADMIN FUNCTIONS ---------- */
+
+void createAccount() {
+    struct Account a;
+    fp = fopen("bank.dat", "ab");
+
+    printf("Enter Account Number: ");
+    scanf("%d", &a.accNo);
+    printf("Enter Name: ");
+    scanf(" %[^\n]", a.name);
+    printf("Enter Initial Balance: ");
+    scanf("%f", &a.balance);
+
+    fwrite(&a, sizeof(a), 1, fp);
+    fclose(fp);
+
+    printf("Account Created Successfully\n");
+}
+
+void displayAll() {
+    struct Account a;
+    fp = fopen("bank.dat", "rb");
+
+    printf("\nAccNo\tName\t\tBalance\n");
+    while (fread(&a, sizeof(a), 1, fp)) {
+        printf("%d\t%s\t%.2f\n", a.accNo, a.name, a.balance);
+    }
+    fclose(fp);
+}
+
+void viewAccount() {
+    struct Account a;
+    int acc, found = 0;
+
+    fp = fopen("bank.dat", "rb");
+    printf("Enter Account Number: ");
+    scanf("%d", &acc);
+
+    while (fread(&a, sizeof(a), 1, fp)) {
+        if (a.accNo == acc) {
+            printf("\nAccount No: %d\nName: %s\nBalance: %.2f\n",
+                   a.accNo, a.name, a.balance);
+            found = 1;
+            break;
+        }
+    }
+    fclose(fp);
+
+    if (!found)
+        printf("Invalid account number\n");
+}
+
+void deleteAccount() {
+    struct Account a;
+    FILE *temp;
+    int acc, found = 0;
+
+    fp = fopen("bank.dat", "rb");
+    temp = fopen("temp.dat", "wb");
+
+    printf("Enter Account Number to Delete: ");
+    scanf("%d", &acc);
+
+    while (fread(&a, sizeof(a), 1, fp)) {
+        if (a.accNo != acc)
+            fwrite(&a, sizeof(a), 1, temp);
+        else
+            found = 1;
+    }
+
+    fclose(fp);
+    fclose(temp);
+
+    remove("bank.dat");
+    rename("temp.dat", "bank.dat");
+
+    if (found)
+        printf("Account Deleted Successfully\n");
+    else
+        printf("Account Not Found\n");
+}
+
+void searchAccount() {
+    struct Account a;
+    char name[50];
+    int found = 0;
+
+    fp = fopen("bank.dat", "rb");
+    printf("Enter Name to Search: ");
+    scanf(" %[^\n]", name);
+
+    while (fread(&a, sizeof(a), 1, fp)) {
+        if (strcmp(a.name, name) == 0) {
+            printf("Found -> AccNo: %d | Balance: %.2f\n",
+                   a.accNo, a.balance);
+            found = 1;
+        }
+    }
+    fclose(fp);
+
+    if (!found)
+        printf("Account Not Found\n");
+}
+
+/* ---------- CUSTOMER FUNCTIONS ---------- */
+
+void deposit() {
+    struct Account a;
+    int acc;
+    float amt;
+
+    fp = fopen("bank.dat", "rb+");
+    printf("Enter Account Number: ");
+    scanf("%d", &acc);
+
+    while (fread(&a, sizeof(a), 1, fp)) {
+        if (a.accNo == acc) {
+            printf("Enter Amount: ");
+            scanf("%f", &amt);
+            a.balance += amt;
+
+            fseek(fp, -sizeof(a), SEEK_CUR);
+            fwrite(&a, sizeof(a), 1, fp);
+
+            printf("Deposit successful\n");
+            fclose(fp);
+            return;
+        }
+    }
+    fclose(fp);
+    printf("Invalid account number\n");
+}
+
+void withdraw() {
+    struct Account a;
+    int acc;
+    float amt;
+
+    fp = fopen("bank.dat", "rb+");
+    printf("Enter Account Number: ");
+    scanf("%d", &acc);
+
+    while (fread(&a, sizeof(a), 1, fp)) {
+        if (a.accNo == acc) {
+            printf("Enter Amount: ");
+            scanf("%f", &amt);
+
+            if (a.balance >= amt) {
+                a.balance -= amt;
+                fseek(fp, -sizeof(a), SEEK_CUR);
+                fwrite(&a, sizeof(a), 1, fp);
+                printf("Withdrawal successful\n");
+            } else {
+                printf("Insufficient balance\n");
+            }
+            fclose(fp);
+            return;
+        }
+    }
+    fclose(fp);
+    printf("Invalid account number\n");
+}
+
+void checkBalance() {
+    struct Account a;
+    int acc;
+
+    fp = fopen("bank.dat", "rb");
+    printf("Enter Account Number: ");
+    scanf("%d", &acc);
+
+    while (fread(&a, sizeof(a), 1, fp)) {
+        if (a.accNo == acc) {
+            printf("Balance: %.2f\n", a.balance);
+            fclose(fp);
+            return;
+        }
+    }
+    fclose(fp);
+    printf("Invalid account number\n");
+}
+
+void transfer() {
+    struct Account a1, a2;
+    int from, to;
+    float amt;
+
+    fp = fopen("bank.dat", "rb+");
+
+    printf("From Account: ");
+    scanf("%d", &from);
+    printf("To Account: ");
+    scanf("%d", &to);
+    printf("Amount: ");
+    scanf("%f", &amt);
+
+    long pos1 = -1, pos2 = -1;
+
+    while (fread(&a1, sizeof(a1), 1, fp)) {
+        if (a1.accNo == from) pos1 = ftell(fp) - sizeof(a1);
+        if (a1.accNo == to)   pos2 = ftell(fp) - sizeof(a1);
+    }
+
+    if (pos1 == -1 || pos2 == -1) {
+        printf("Invalid account number\n");
+        fclose(fp);
+        return;
+    }
+
+    fseek(fp, pos1, SEEK_SET);
+    fread(&a1, sizeof(a1), 1, fp);
+
+    if (a1.balance < amt) {
+        printf("Insufficient balance\n");
+        fclose(fp);
+        return;
+    }
+
+    a1.balance -= amt;
+    fseek(fp, pos1, SEEK_SET);
+    fwrite(&a1, sizeof(a1), 1, fp);
+
+    fseek(fp, pos2, SEEK_SET);
+    fread(&a2, sizeof(a2), 1, fp);
+    a2.balance += amt;
+    fseek(fp, pos2, SEEK_SET);
+    fwrite(&a2, sizeof(a2), 1, fp);
+
+    fclose(fp);
+    printf("Transfer completed\n");
+}
+
+void viewOwnDetails() {
+    viewAccount();
+}
